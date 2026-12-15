@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApeScan — Multi-Chain Token Risk Scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & RESET ("Obsidian & Neon Mint" High-Contrast Fintech Palette)
+       ========================================================================== */
+    :root {
+      --bg-page: #07090e;
+      --bg-surface: #0e121b;
+      --bg-surface-elevated: #141926;
+      --bg-input: #090c13;
+      --border-subtle: #1e2536;
+      --border-hover: #2d3750;
+      --border-focus: #00e599;
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      /* Primary Brand Accent: Electric Mint Emerald */
+      --accent-mint: #00e599;
+      --accent-mint-deep: #00b87a;
+      --accent-mint-text: #04130d;
+      --accent-mint-soft: rgba(0, 229, 153, 0.12);
+      --accent-mint-border: rgba(0, 229, 153, 0.42);
+      --accent-violet: #9945ff;
+
+      /* Verdict Semantic Colors (High-Contrast + Accessible Pairings) */
+      --risk-high-bg: rgba(255, 77, 109, 0.10);
+      --risk-high-border: rgba(255, 77, 109, 0.38);
+      --risk-high-text: #ff859b;
+      --risk-high-badge: #ff4d6d;
+
+      --risk-warn-bg: rgba(255, 176, 32, 0.10);
+      --risk-warn-border: rgba(255, 176, 32, 0.38);
+      --risk-warn-text: #ffd166;
+      --risk-warn-badge: #ffb020;
+
+      --risk-unknown-bg: rgba(56, 189, 248, 0.10);
+      --risk-unknown-border: rgba(56, 189, 248, 0.38);
+      --risk-unknown-text: #7dd3fc;
+      --risk-unknown-badge: #38bdf8;
+
+      --risk-safe-bg: rgba(0, 229, 153, 0.10);
+      --risk-safe-border: rgba(0, 229, 153, 0.38);
+      --risk-safe-text: #5ef2be;
+      --risk-safe-badge: #00e599;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 9999px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      background-image:
+        radial-gradient(ellipse 80% 42% at 50% -8%, rgba(0, 229, 153, 0.10) 0%, transparent 65%),
+        radial-gradient(circle at 88% 4%, rgba(153, 69, 255, 0.08) 0%, transparent 40%);
+    }
+
+    /* ==========================================================================
+       LAYOUT CONTAINER (Mobile-first 360px+ -> Desktop 760-960px centered)
+       ========================================================================== */
+    .app-container {
+      width: 100%;
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 16px 16px 48px;
+    }
+
+    @media (min-width: 768px) {
+      .app-container {
+        padding: 28px 24px 64px;
+      }
+    }
+
+    /* ==========================================================================
+       HEADER & WALLET BUTTON
+       ========================================================================== */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #00e599 0%, #0ea5e9 55%, #9945ff 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #04130d;
+      flex-shrink: 0;
+      box-shadow: 0 4px 16px rgba(0, 229, 153, 0.24);
+    }
+
+    .brand-text h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-text p {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+
+    .wallet-btn {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .wallet-btn:hover {
+      background-color: var(--bg-surface-elevated);
+      border-color: var(--border-hover);
+    }
+
+    .wallet-btn.connected {
+      border-color: var(--accent-mint-border);
+      background-color: var(--accent-mint-soft);
+      color: #a7f3d0;
+    }
+
+    .wallet-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--text-muted);
+    }
+
+    .wallet-btn.connected .wallet-dot {
+      background-color: var(--accent-mint);
+      box-shadow: 0 0 8px var(--accent-mint);
+    }
+
+    /* ==========================================================================
+       INPUT CARD
+       ========================================================================== */
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.28);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 768px) {
+      .card {
+        padding: 22px;
+      }
+    }
+
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .form-row-desktop {
+        display: grid;
+        grid-template-columns: 1.55fr 1fr;
+        gap: 16px;
+        align-items: start;
+      }
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .field-hint {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    /* Address Input Wrapper with Paste / Clear actions */
+    .address-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .address-input-wrap:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(0, 229, 153, 0.16);
+    }
+
+    .address-input {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 96px 10px 14px;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      /* >= 16px prevents iOS Safari auto-zoom on focus */
+      font-size: 16px;
+      outline: none;
+      text-overflow: ellipsis;
+    }
+
+    .address-input::placeholder {
+      font-family: var(--font-sans);
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+
+    .input-actions {
+      position: absolute;
+      right: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-action-btn {
+      min-height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface-elevated);
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .mini-action-btn:hover {
+      color: var(--text-primary);
+      background-color: #1c2335;
+      border-color: var(--border-hover);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Sample Quick-Try Chips */
+    .sample-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .sample-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-right: 2px;
+    }
+
+    .sample-chip {
+      min-height: 36px;
+      padding: 6px 11px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sample-chip:hover {
+      background-color: var(--accent-mint-soft);
+      border-color: var(--accent-mint-border);
+      color: var(--text-primary);
+    }
+
+    .sample-chip.active {
+      background-color: var(--accent-mint-soft);
+      border-color: var(--accent-mint);
+      color: var(--accent-mint);
+    }
+
+    /* Amount Input & Quick-Picks */
+    .amount-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .amount-input-wrap:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(0, 229, 153, 0.16);
+    }
+
+    .currency-prefix {
+      padding-left: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+
+    .amount-input {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 14px 10px 6px;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      /* >= 16px prevents iOS auto-zoom */
+      font-size: 16px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .preset-btn {
+      min-height: 44px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--border-hover);
+      color: var(--text-primary);
+    }
+
+    .preset-btn.active {
+      background-color: var(--accent-mint-soft);
+      border-color: var(--accent-mint);
+      color: var(--accent-mint);
+      box-shadow: 0 0 12px rgba(0, 229, 153, 0.12);
+    }
+
+    /* Primary Submit Button */
+    .submit-btn {
+      width: 100%;
+      min-height: 52px;
+      margin-top: 4px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #00e599 0%, #00b87a 100%);
+      color: var(--accent-mint-text);
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 6px 22px rgba(0, 229, 153, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+      box-shadow: 0 8px 26px rgba(0, 229, 153, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .submit-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(4, 19, 13, 0.25);
+      border-top-color: var(--accent-mint-text);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Inline Error Toast/Banner */
+    .inline-alert {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background-color: var(--risk-high-bg);
+      border: 1px solid var(--risk-high-border);
+      color: var(--risk-high-text);
+      font-size: 0.875rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       RESULTS SECTION
+       ========================================================================== */
+    .results-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Demo Mode Notice Pill */
+    .demo-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background-color: var(--risk-unknown-bg);
+      border: 1px solid var(--risk-unknown-border);
+      color: var(--risk-unknown-text);
+      font-size: 0.8125rem;
+    }
+
+    /* 1. VERDICT BANNER (Largest & First) */
+    .verdict-card {
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      border: 2px solid var(--risk-unknown-border);
+      background-color: var(--risk-unknown-bg);
+    }
+
+    @media (min-width: 768px) {
+      .verdict-card {
+        padding: 24px 26px;
+      }
+    }
+
+    .verdict-card.verdict-high {
+      background-color: var(--risk-high-bg);
+      border-color: var(--risk-high-border);
+    }
+    .verdict-card.verdict-warn {
+      background-color: var(--risk-warn-bg);
+      border-color: var(--risk-warn-border);
+    }
+    .verdict-card.verdict-unknown {
+      background-color: var(--risk-unknown-bg);
+      border-color: var(--risk-unknown-border);
+    }
+    .verdict-card.verdict-safe {
+      background-color: var(--risk-safe-bg);
+      border-color: var(--risk-safe-border);
+    }
+
+    .verdict-top-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .verdict-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #090d14;
+    }
+
+    .verdict-high .verdict-icon-box { background-color: var(--risk-high-badge); color: #fff; }
+    .verdict-warn .verdict-icon-box { background-color: var(--risk-warn-badge); color: #090d14; }
+    .verdict-unknown .verdict-icon-box { background-color: var(--risk-unknown-badge); color: #04131c; }
+    .verdict-safe .verdict-icon-box { background-color: var(--risk-safe-badge); color: #04130d; }
+
+    .verdict-eyebrow {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    .verdict-title {
+      font-size: 1.625rem;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    @media (min-width: 768px) {
+      .verdict-title {
+        font-size: 2rem;
+      }
+    }
+
+    .verdict-high .verdict-title { color: var(--risk-high-text); }
+    .verdict-warn .verdict-title { color: var(--risk-warn-text); }
+    .verdict-unknown .verdict-title { color: var(--risk-unknown-text); }
+    .verdict-safe .verdict-title { color: var(--risk-safe-text); }
+
+    .verdict-summary {
+      margin-top: 8px;
+      font-size: 0.9375rem;
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+
+    /* Token Snapshot Strip inside Verdict Card */
+    .token-meta-strip {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .token-meta-strip {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .meta-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .meta-stat-label {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .meta-stat-value[class*="hp-"], .meta-stat-value[class*="lvl-"] { color: var(--c); }
+    .meta-stat-value {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    /* Section Headings */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+
+    /* Honeypot + rug-pull risk */
+    .rp-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+    .rp-badge { font-weight:800; font-size:.8125rem; padding:5px 12px; border-radius:999px; border:1px solid var(--c); color:var(--c); background:color-mix(in srgb, var(--c) 14%, transparent); }
+    .lvl-low, .hp-clear { --c: var(--risk-safe-text); }
+    .lvl-medium { --c: var(--risk-warn-text); }
+    .lvl-high, .lvl-extreme, .hp-flagged { --c: var(--risk-high-text); }
+    .lvl-unknown, .hp-unknown { --c: var(--risk-unknown-text); }
+    .rp-meter { height:10px; border-radius:6px; background:var(--bg-input); overflow:hidden; border:1px solid var(--border-subtle); }
+    .rp-meter span { display:block; height:100%; background:var(--c); border-radius:6px; }
+    .rp-score { margin:8px 0 12px; color:var(--text-secondary); font-size:.875rem; }
+    .rp-note { color:var(--text-secondary); font-size:.875rem; margin:0 0 4px; }
+    .rp-list { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:8px; }
+    .rp-list li { display:flex; gap:10px; font-size:.875rem; color:var(--text-secondary); }
+    .rp-list b { color:var(--text-primary); }
+    .rp-ico { flex:none; width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font-size:.75rem; font-weight:800; color:var(--accent-mint-text); background:var(--c); }
+    .sig-ok { --c: var(--risk-safe-badge, var(--accent-mint)); } .sig-bad { --c: var(--risk-high-badge); } .sig-unknown { --c: var(--text-muted); }
+
+
+    /* Extras: chart, recent checks, actions, compare */
+    .recent { max-width: 1040px; margin: 10px auto 0; padding: 0 16px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .recent button { font:inherit; font-size:.8125rem; padding:6px 12px; border-radius:999px; border:1px solid var(--border-subtle); background:var(--bg-surface); color:var(--text-primary); cursor:pointer; }
+    .recent button:hover { border-color: var(--border-hover); }
+    .actions-row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin: 0 0 14px; }
+    .actions-row button { font:inherit; font-size:.875rem; font-weight:600; padding:10px 16px; min-height:44px; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-surface-elevated); color:var(--text-primary); cursor:pointer; }
+    .actions-row button:hover { border-color: var(--accent-mint-border); }
+    #actionMsg { color: var(--text-secondary); font-size:.875rem; }
+    .chart-svg { width:100%; height:130px; display:block; margin-top:6px; }
+    .chart-svg polyline { fill:none; stroke:var(--c); stroke-width:2; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+    .chart-meta { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; color:var(--text-secondary); font-size:.8125rem; margin-top:6px; }
+    .cmp-wrap { overflow-x:auto; } .cmp { width:100%; border-collapse:collapse; min-width:420px; font-size:.875rem; }
+    .cmp th, .cmp td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--border-subtle); }
+    .cmp th { color:var(--text-secondary); font-weight:600; } .cmp tr:last-child td { border-bottom:0; }
+
+    .section-title {
+      font-size: 1.0625rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-sub {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    /* 2. RED FLAGS & UNKNOWNS */
+    .flags-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .flag-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background-color: var(--risk-high-bg);
+      border: 1px solid var(--risk-high-border);
+      font-size: 0.9375rem;
+      color: #fecdd3;
+    }
+
+    .flag-item.clean {
+      background-color: var(--risk-safe-bg);
+      border-color: var(--risk-safe-border);
+      color: #a7f3d0;
+    }
+
+    .flag-icon {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+
+
+
+
+    /* 3. SIDE-BY-SIDE ON LAPTOP: PAST VALUE vs CASH-OUT SCENARIOS */
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .two-col-grid {
+        grid-template-columns: 1fr 1fr;
+        align-items: stretch;
+      }
+    }
+
+    .two-col-grid > .card {
+      margin-bottom: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Past Performance Cards */
+    .past-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .past-row {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .past-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .past-period {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .past-numbers {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+    }
+
+    .past-val {
+      font-size: 1rem;
+      color: var(--text-primary);
+    }
+
+    .change-pill {
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .change-up {
+      background-color: rgba(0, 229, 153, 0.15);
+      color: var(--risk-safe-text);
+    }
+
+    .change-down {
+      background-color: rgba(255, 77, 109, 0.16);
+      color: var(--risk-high-text);
+    }
+
+    .change-flat {
+      background-color: rgba(148, 163, 184, 0.15);
+      color: #cbd5e1;
+    }
+
+    .past-reason {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+
+    /* Cash-Out Scenarios */
+    .scenario-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .scenario-row {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .scenario-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .scenario-label {
+      font-size: 0.9375rem;
+      font-weight: 700;
+    }
+
+    .scenario-label.gain { color: var(--risk-safe-text); }
+    .scenario-label.loss { color: var(--risk-high-text); }
+
+    .slippage-tag {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .scenario-vals {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .scenario-col {
+      background-color: var(--bg-input);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    .scenario-col-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .scenario-col-num {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .scenario-col.highlight {
+      border-color: rgba(0, 229, 153, 0.25);
+      background-color: rgba(0, 229, 153, 0.05);
+    }
+
+    .scenario-col.highlight .scenario-col-num {
+      color: var(--accent-mint);
+    }
+
+    .scenario-col.highlight.loss-col {
+      border-color: rgba(255, 133, 155, 0.3);
+      background-color: rgba(255, 133, 155, 0.06);
+    }
+
+    /* 4. FORECAST RANGE BARS */
+    .forecast-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+
+    .candles-pill {
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .horizons-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .horizon-item {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .horizon-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .horizon-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .odds-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .odds-badge {
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .odds-good {
+      background-color: var(--risk-safe-bg);
+      border: 1px solid var(--risk-safe-border);
+      color: var(--risk-safe-text);
+    }
+
+    .odds-bad {
+      background-color: var(--risk-high-bg);
+      border: 1px solid var(--risk-high-border);
+      color: var(--risk-high-text);
+    }
+
+    /* Visual Range Bar */
+    .range-labels-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .range-labels-top strong {
+      color: var(--text-primary);
+      font-size: 0.875rem;
+    }
+
+    .range-track-container {
+      position: relative;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      margin: 4px 0;
+    }
+
+    .range-track {
+      width: 100%;
+      height: 12px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(90deg, #ff4d6d 0%, #ffb020 45%, #00e599 100%);
+      opacity: 0.9;
+      position: relative;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Today's starting amount marker */
+    .today-marker {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 4px;
+      height: 24px;
+      background-color: #ffffff;
+      border-radius: 2px;
+      box-shadow: 0 0 0 2px #07090e, 0 0 10px rgba(255, 255, 255, 0.5);
+      z-index: 2;
+    }
+
+    /* Median (p50) dot marker */
+    .median-marker {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background-color: #ffd166;
+      border: 2px solid #07090e;
+      z-index: 1;
+    }
+
+    .range-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-tick {
+      display: inline-block;
+      width: 3px;
+      height: 12px;
+      background-color: #ffffff;
+      border-radius: 1px;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #ffd166;
+    }
+
+    .forecast-empty {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface-elevated);
+      border: 1px dashed var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+    }
+
+    /* 5. SOURCE & DISCLAIMER */
+    .footer-disclaimer {
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .source-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .disclaimer-text {
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* ==========================================================================
+       FIGMA UI/UX DESIGN LAYER — "ApeScan · Desktop / Mobile"
+       Tokens, layout and components from the Figma file (wi2FM49sgZzbO0RPfC2Gx7)
+       ========================================================================== */
+    :root {
+      --bg-page: #10120f;
+      --bg-surface: #191c16;
+      --bg-surface-elevated: #151813;
+      --bg-input: #121510;
+      --border-subtle: #292e25;
+      --border-hover: #363b30;
+      --border-focus: #6b7a42;
+      --text-primary: #f4f5ec;
+      --text-secondary: #b6bbad;
+      --text-muted: #9ca392;
+      --accent-mint: #dcfa72;
+      --accent-mint-deep: #c8e85a;
+      --accent-mint-text: #161c08;
+      --accent-mint-soft: rgba(220, 250, 114, 0.12);
+      --accent-mint-border: rgba(220, 250, 114, 0.42);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    body { background-image: none; font-family: var(--font-sans); }
+    .ac-page { width: 100%; background: var(--bg-page); }
+
+    /* Navigation */
+    .ac-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 80px; border-bottom: 1px solid #292e25;
+    }
+    .ac-wordmark { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .ac-wordmark svg { flex-shrink: 0; display: block; }
+    .ac-wordmark-text { font-weight: 800; font-size: 19px; line-height: 24px; letter-spacing: -0.57px; color: #f4f5ec; white-space: nowrap; }
+    .ac-nav-link { display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 600; font-size: 13px; line-height: 18px; color: #b6bbad; }
+    .ac-nav-link:hover span { color: #f4f5ec; }
+    .ac-nav-link svg { display: block; }
+
+    /* Hero */
+    .ac-hero { display: flex; align-items: center; gap: 64px; padding: 60px 80px 54px; }
+    .ac-intro { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 20px; width: 560px; flex-shrink: 0; }
+    .ac-radar { position: absolute; left: 196px; top: 14px; width: 380px; height: 380px; max-width: none; pointer-events: none; z-index: 0; }
+    .ac-intro > *:not(.ac-radar) { position: relative; z-index: 1; }
+    .ac-pill { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #1a2013; border: 1px solid #424b31; border-radius: 20px; }
+    .ac-pill svg { display: block; flex-shrink: 0; }
+    .ac-pill span { font-family: var(--font-mono); font-weight: 500; font-size: 11px; line-height: 14px; letter-spacing: 0.88px; color: #dcfa72; white-space: nowrap; }
+    .ac-headline { display: flex; flex-direction: column; width: 100%; font-weight: 800; font-size: 92px; line-height: 82px; letter-spacing: -7.36px; color: #f4f5ec; }
+    .ac-headline .ac-accent { color: #dcfa72; }
+    .ac-value { width: 390px; max-width: 100%; font-weight: 400; font-size: 17px; line-height: 27px; color: #b6bbad; }
+    .ac-reassure { display: flex; align-items: center; gap: 9px; padding-top: 8px; }
+    .ac-reassure i { display: block; width: 22px; height: 1px; background: #697151; }
+    .ac-reassure span { font-family: var(--font-mono); font-weight: 500; font-size: 11px; line-height: 15px; letter-spacing: 0.99px; color: #9ca392; white-space: nowrap; }
+
+    /* Check a token card */
+    .ac-card {
+      flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 16px;
+      padding: 25px 26px 24px; background: #191c16; border: 1px solid #363b30; border-radius: 20px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.22);
+    }
+    .ac-card-head { display: flex; align-items: center; justify-content: space-between; }
+    .ac-card-head h2 { font-weight: 700; font-size: 23px; line-height: 28px; letter-spacing: -0.92px; color: #f4f5ec; }
+    .ac-badge { padding: 4px 7px; border: 1px solid #414635; border-radius: 6px; font-family: var(--font-mono); font-weight: 500; font-size: 10px; line-height: 14px; letter-spacing: 0.9px; color: #d2d7c6; }
+    .ac-form { display: flex; flex-direction: column; gap: 16px; }
+    .ac-field { display: flex; flex-direction: column; gap: 7px; }
+    .ac-label { font-weight: 600; font-size: 13px; line-height: 18px; color: #f4f5ec; }
+    .ac-input { display: flex; align-items: center; background: #121510; border: 1px solid #464d3f; border-radius: 9px; transition: border-color .15s, box-shadow .15s; }
+    .ac-input:focus-within { border-color: #6b7a42; box-shadow: 0 0 0 3px rgba(220, 250, 114, 0.12); }
+    .ac-input-address { gap: 8px; padding: 4px 6px 4px 14px; }
+    .ac-input-amount { gap: 10px; padding: 12px 14px; }
+    .ac-control {
+      flex: 1 1 0; min-width: 0; background: transparent; border: 0; outline: 0; box-shadow: none;
+      font-family: var(--font-sans); font-weight: 400; font-size: 16px; line-height: 24px; color: #f4f5ec;
+      -moz-appearance: textfield; appearance: textfield;
+    }
+    .ac-control::placeholder { color: #9a9f92; opacity: 1; }
+    .ac-control::-webkit-outer-spin-button, .ac-control::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .ac-input-address .ac-control { text-overflow: ellipsis; }
+    .ac-input-chain { padding: 4px 14px; }
+    .ac-select { -moz-appearance: auto; appearance: auto; padding: 10px 0; cursor: pointer; }
+    .ac-select option { background: #121510; color: #f4f5ec; }
+    .ac-currency { font-family: var(--font-mono); font-weight: 500; font-size: 16px; line-height: 24px; color: #b6bbad; }
+    .ac-ghost { flex-shrink: 0; padding: 13px 11px; background: transparent; border: 0; border-radius: 7px; cursor: pointer; font-family: var(--font-sans); font-weight: 600; font-size: 12px; line-height: 18px; color: #b6bbad; }
+    .ac-ghost:hover { color: #f4f5ec; }
+    .ac-ghost.hidden { display: none; }
+    .ac-presets { display: flex; gap: 7px; flex-wrap: wrap; }
+    .ac-card .preset-btn {
+      padding: 8px 11px; background: transparent; border: 1px solid #363b30; border-radius: 7px; cursor: pointer;
+      font-family: var(--font-sans); font-weight: 600; font-size: 12px; line-height: 16px; color: #b6bbad; box-shadow: none;
+    }
+    .ac-card .preset-btn:hover { border-color: #464d3f; color: #f4f5ec; background: transparent; }
+    .ac-card .preset-btn.active { background: #292f1d; border-color: #6b7a42; color: #dcfa72; }
+    .ac-submit {
+      display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 13px 15px;
+      background: #dcfa72; border: 0; border-radius: 9px; cursor: pointer; box-shadow: none;
+      font-family: var(--font-sans); font-weight: 700; font-size: 15px; line-height: 23px; color: #161c08;
+      transition: background .15s, transform .05s;
+    }
+    .ac-submit:hover { background: #e6ff8a; }
+    .ac-submit:active { transform: translateY(1px); }
+    .ac-submit:disabled { opacity: .7; cursor: progress; }
+    .ac-submit svg { display: block; flex-shrink: 0; }
+    .ac-submit .spinner { border-color: rgba(22, 28, 8, .3); border-top-color: #161c08; }
+    .ac-card .inline-alert { margin: 0; }
+
+    /* Scan report */
+    .ac-report { display: flex; flex-direction: column; gap: 12px; padding: 0 80px 44px; }
+    .ac-eyebrow-row { display: flex; align-items: center; justify-content: space-between; }
+    .ac-eyebrow { display: flex; align-items: center; gap: 9px; font-family: var(--font-mono); font-weight: 500; font-size: 11px; line-height: 16px; letter-spacing: 0.99px; color: #d8ddce; white-space: nowrap; }
+    .ac-eyebrow .ac-num { color: #dcfa72; }
+    .ac-status { display: flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-weight: 500; font-size: 11px; line-height: 16px; letter-spacing: 0.88px; color: #9ca392; }
+    .ac-status svg { display: block; }
+    .ac-status-done { display: none; }
+    body:has(#resultsContainer:not(.hidden)) .ac-status-ready { display: none; }
+    body:has(#resultsContainer:not(.hidden)) .ac-status-done { display: inline; }
+    body:has(#resultsContainer:not(.hidden)) #emptyReport { display: none; }
+    .ac-empty { display: flex; align-items: center; gap: 18px; min-height: 121px; padding: 19px 22px; background: #151813; border: 1px dashed #41483a; border-radius: 14px; }
+    .ac-empty-icon { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 52px; height: 52px; background: #202619; border: 1px solid #434c34; border-radius: 13px; }
+    .ac-empty-icon svg { display: block; }
+    .ac-empty-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .ac-empty-title { font-weight: 700; font-size: 17px; line-height: 22px; letter-spacing: -0.34px; color: #f4f5ec; }
+    .ac-empty-sub { font-weight: 400; font-size: 14px; line-height: 22px; color: #b6bbad; }
+    .ac-report .results-wrapper { margin-top: 4px; }
+    .ac-report .card { background: #191c16; border-color: #292e25; border-radius: 14px; box-shadow: none; }
+
+    /* How to read the check */
+    .ac-guide { display: flex; flex-direction: column; gap: 12px; padding: 22px 80px 23px; border-top: 1px solid #292e25; }
+    .ac-tips { display: flex; gap: 24px; list-style: none; }
+    .ac-tips li { flex: 1 1 0; min-width: 0; display: flex; gap: 10px; align-items: flex-start; }
+    .ac-step { padding-top: 2px; font-family: var(--font-mono); font-weight: 500; font-size: 11px; line-height: 16px; color: #dcfa72; white-space: nowrap; }
+    .ac-tips div { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13px; }
+    .ac-tips strong { font-weight: 700; line-height: 18px; color: #f4f5ec; }
+    .ac-tips p { font-weight: 400; line-height: 19px; color: #b6bbad; }
+
+    /* Footer */
+    .ac-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 80px 20px; border-top: 1px solid #292e25; font-size: 12px; line-height: 18px; color: #9ca392; }
+
+    /* Mobile (Figma "ApeScan · Mobile", 390px frame) */
+    @media (max-width: 900px) {
+      .ac-nav { padding: 14px 18px; }
+      .ac-hero { flex-direction: column; align-items: stretch; gap: 24px; padding: 27px 18px 24px; }
+      .ac-intro { width: 100%; gap: 13px; }
+      .ac-radar { left: 69px; top: 12px; width: 278px; height: 278px; opacity: .76; }
+      .ac-headline { font-size: 61px; line-height: 53px; letter-spacing: -4.88px; }
+      .ac-value { width: 100%; font-size: 15px; line-height: 23px; }
+      .ac-reassure { display: none; }
+      .ac-card { padding: 17px; gap: 12px; }
+      .ac-form { gap: 12px; }
+      .ac-card-head h2 { font-size: 21px; letter-spacing: -0.84px; }
+      .ac-card .preset-btn { padding: 13px 11px; }
+      .ac-report { padding: 0 18px 27px; }
+      .ac-empty { gap: 11px; min-height: 91px; padding: 13px; }
+      .ac-empty-icon { width: 42px; height: 42px; border-radius: 10px; }
+      .ac-empty-title { font-size: 15px; letter-spacing: -0.3px; }
+      .ac-empty-sub { font-size: 13px; line-height: 19px; }
+      .ac-guide { padding: 17px 18px 18px; }
+      .ac-tips { flex-direction: column; gap: 13px; }
+      .ac-footer { flex-direction: column; align-items: flex-start; gap: 6px; padding: 13px 18px 15px; }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="ac-page">
+    <!-- NAVIGATION -->
+    <header class="ac-nav">
+      <a class="ac-wordmark" href="#" aria-label="ApeScan home">
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g clip-path="url(#ac_clip_mark)">
+            <path d="M22 0H8C3.58172 0 0 3.58172 0 8V22C0 26.4183 3.58172 30 8 30H22C26.4183 30 30 26.4183 30 22V8C30 3.58172 26.4183 0 22 0Z" fill="#DCFA72"/>
+            <path d="M15 5V8M15 22V25M5 15H8M22 15H25" stroke-width="1.5" stroke-linecap="round" stroke="#202711"/>
+            <path d="M23 15C23 19.4183 19.4183 23 15 23C10.5817 23 7 19.4183 7 15C7 10.5817 10.5817 7 15 7C19.4183 7 23 10.5817 23 15Z" stroke-width="1.5" stroke="#202711"/>
+            <path d="M11.5 15L13.8 17.4L18.6 12.4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#202711"/>
+          </g>
+          <defs><clipPath id="ac_clip_mark"><rect width="30" height="30" fill="white"/></clipPath></defs>
+        </svg>
+        <span class="ac-wordmark-text">ApeScan</span>
+      </a>
+      <a class="ac-nav-link" href="#how">
+        <span>How it works</span>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2.5 4.25L6 7.75L9.5 4.25" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke="#B6BBAD"/></svg>
+      </a>
+    </header>
+
+    <!-- HERO -->
+    <section class="ac-hero">
+      <div class="ac-intro">
+        <img class="ac-radar" src="assets/radar-sweep.svg" width="380" height="380" alt="" />
+        <div class="ac-pill">
+          <svg width="6" height="6" viewBox="0 0 6 6" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="3" cy="3" r="3" fill="#DCFA72"/></svg>
+          <span>MULTI-CHAIN TOKEN SCANNER</span>
+        </div>
+        <h1 class="ac-headline"><span>Check<br />before</span><span class="ac-accent">you ape.</span></h1>
+        <p class="ac-value">Spot red flags, weigh the downside, and see what the data can’t tell you.</p>
+        <div class="ac-reassure"><i aria-hidden="true"></i><span>NO WALLET CONNECTION NEEDED</span></div>
+      </div>
+
+      <section class="ac-card" aria-label="Token Check Form">
+        <div class="ac-card-head">
+          <h2>Check a token</h2>
+          <span class="ac-badge" id="chainBadge">SOLANA</span>
+        </div>
+        <form id="checkForm" class="ac-form" novalidate>
+          <div class="ac-field">
+            <label for="chainSelect" class="ac-label">Network</label>
+            <div class="ac-input ac-input-chain">
+              <select id="chainSelect" name="network" class="ac-control ac-select" aria-label="Network">
+                <option value="solana" selected>Solana</option>
+                <option value="eth">Ethereum</option>
+                <option value="bsc">BNB Chain</option>
+                <option value="base">Base</option>
+                <option value="arbitrum">Arbitrum</option>
+                <option value="polygon_pos">Polygon</option>
+                <option value="avax">Avalanche</option>
+                <option value="optimism">Optimism</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ac-field">
+            <label for="tokenAddress" class="ac-label">Token address</label>
+            <div class="ac-input ac-input-address">
+              <input type="text" id="tokenAddress" name="address" class="ac-control" placeholder="Paste token address" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" required />
+              <button type="button" id="pasteBtn" class="ac-ghost" title="Paste from clipboard">Paste</button>
+              <button type="button" id="clearBtn" class="ac-ghost hidden" title="Clear address" aria-label="Clear address">&times;</button>
+            </div>
+          </div>
+
+          <div class="ac-field">
+            <label for="usdAmount" class="ac-label">Buy amount (USD)</label>
+            <div class="ac-input ac-input-amount">
+              <span class="ac-currency" aria-hidden="true">$</span>
+              <input type="number" id="usdAmount" name="amount" class="ac-control" value="100" min="1" step="any" inputmode="decimal" required />
+            </div>
+            <div class="ac-presets" role="group" aria-label="Quick pick USD amounts">
+              <button type="button" class="preset-btn" data-amount="25">$25</button>
+              <button type="button" class="preset-btn active" data-amount="100">$100</button>
+              <button type="button" class="preset-btn" data-amount="500">$500</button>
+              <button type="button" class="preset-btn" data-amount="1000">$1,000</button>
+            </div>
+          </div>
+
+          <button type="submit" id="checkBtn" class="ac-submit">
+            <span id="checkBtnText">Check risk</span>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M3.5 10H15.5M10.5 15L15.5 10L10.5 5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#161C08"/></svg>
+          </button>
+          <div id="formError" class="inline-alert hidden" role="alert"></div>
+        </form>
+      </section>
+    </section>
+
+    <!-- SCAN REPORT -->
+    <section class="ac-report" aria-label="Scan report">
+      <div class="ac-eyebrow-row">
+        <div class="ac-eyebrow"><span class="ac-num">01 /</span><span>SCAN REPORT</span></div>
+        <div class="ac-status">
+          <svg width="7" height="7" viewBox="0 0 7 7" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="3.5" cy="3.5" r="3" stroke="#9CA392"/></svg>
+          <span class="ac-status-ready">READY TO SCAN</span>
+          <span class="ac-status-done">SCAN COMPLETE</span>
+        </div>
+      </div>
+
+      <div id="emptyReport" class="ac-empty">
+        <div class="ac-empty-icon">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M21 13C21 17.4183 17.4183 21 13 21C8.58172 21 5 17.4183 5 13C5 8.58172 8.58172 5 13 5C17.4183 5 21 8.58172 21 13Z" stroke-width="1.35" stroke="#DCFA72"/>
+            <path d="M16 13C16 14.6569 14.6569 16 13 16C11.3431 16 10 14.6569 10 13C10 11.3431 11.3431 10 13 10C14.6569 10 16 11.3431 16 13Z" stroke-width="1.35" stroke="#DCFA72"/>
+            <path d="M13 2V6M13 20V24M2 13H6M20 13H24" stroke-width="1.35" stroke-linecap="round" stroke="#DCFA72"/>
+          </svg>
+        </div>
+        <div class="ac-empty-text">
+          <p class="ac-empty-title">No token checked yet</p>
+          <p class="ac-empty-sub">Choose a network, enter a token address and buy amount to see your scan report.</p>
+        </div>
+      </div>
+
+    <div id="recentBox" class="recent hidden"></div>
+
+    <main id="resultsContainer" class="results-wrapper" aria-live="polite">
+      <!-- Demo Fallback Indicator (shown only if /api/check is unreachable or using sample) -->
+      <div id="demoBanner" class="demo-banner hidden">
+        <span id="demoBannerText">Showing sample preview data. Connect your backend at <code>/api/check</code> for live on-chain data.</span>
+      </div>
+
+      <!-- 1. VERDICT FIRST (Largest, colour-coded + explicit text label) -->
+      <section id="verdictCard" class="verdict-card verdict-high" aria-label="Risk Verdict">
+        <div class="verdict-top-row">
+          <div id="verdictIcon" class="verdict-icon-box" aria-hidden="true"></div>
+          <div>
+            <div class="verdict-eyebrow">Overall Verdict</div>
+            <h2 id="verdictTitle" class="verdict-title">High risk</h2>
+            <p id="verdictSummary" class="verdict-summary"></p>
+          </div>
+        </div>
+
+        <div class="token-meta-strip">
+          <div class="meta-stat">
+            <span class="meta-stat-label">Honeypot</span>
+            <span id="metaHoneypot" class="meta-stat-value">—</span>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-stat-label">Rug-pull risk</span>
+            <span id="metaRug" class="meta-stat-value">—</span>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-stat-label">Pool Liquidity</span>
+            <span id="metaLiquidity" class="meta-stat-value">—</span>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-stat-label">Token</span>
+            <span id="metaToken" class="meta-stat-value">—</span>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-stat-label">Current Price</span>
+            <span id="metaPrice" class="meta-stat-value">—</span>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-stat-label">Your Check Size</span>
+            <span id="metaAmount" class="meta-stat-value">—</span>
+          </div>
+        </div>
+      </section>
+
+
+      <div class="actions-row">
+        <button type="button" id="copyBtn">Copy summary</button>
+        <button type="button" id="compareBtn">Compare with another token</button>
+        <span id="actionMsg" role="status"></span>
+      </div>
+
+      <!-- 1b. HONEYPOT + RUG-PULL RISK -->
+      <div class="two-col-grid">
+        <section class="card" aria-label="Honeypot check">
+          <div class="rp-head"><h3 class="section-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> Honeypot check</h3><span id="hpBadge" class="rp-badge hp-unknown">Unknown</span></div>
+          <p id="hpText" class="rp-note"></p>
+          <p id="hpSell" class="rp-note"></p>
+        </section>
+        <section class="card" aria-label="Rug-pull risk">
+          <div class="rp-head"><h3 class="section-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Rug-pull risk</h3><span id="rugBadge" class="rp-badge lvl-unknown">Unknown</span></div>
+          <div id="rugMeterBox" class="lvl-unknown"><div class="rp-meter" role="img" id="rugMeter"><span id="rugFill" style="width:0"></span></div></div>
+          <p id="rugScore" class="rp-score"></p>
+          <p class="rp-note">A rug pull is when the creators drain the pool or dump their tokens, leaving you with a worthless coin. This score counts known warning signs. It does not predict what will happen.</p>
+          <ul id="rugList" class="rp-list"></ul>
+        </section>
+      </div>
+
+      <!-- 2. RED FLAGS & UNKNOWNS -->
+      <section class="card" aria-label="Red Flags and Unknowns">
+        <div class="section-header">
+          <h3 class="section-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>
+            </svg>
+            Warning Signs &amp; Red Flags
+          </h3>
+        </div>
+        <ul id="flagsList" class="flags-list"></ul>
+
+      </section>
+
+      <!-- 3. SIDE-BY-SIDE ON LAPTOP: "IF YOU HAD BOUGHT" & "IF YOU BUY NOW" -->
+      <div class="two-col-grid">
+        <!-- Past Value ("If you had bought") -->
+        <section class="card" aria-label="If you had bought">
+          <div class="section-header">
+            <h3 class="section-title">If you had bought</h3>
+          </div>
+          <p id="pastSub" class="section-sub">What $100 put in earlier would be worth right now.</p>
+          <div id="pastList" class="past-list"></div>
+        </section>
+
+        <!-- Cash-Out Scenarios ("If you buy now") -->
+        <section class="card" aria-label="If you buy now">
+          <div class="section-header">
+            <h3 class="section-title">If you buy now</h3>
+          </div>
+          <p id="scenariosSub" class="section-sub">Estimated cash you actually get back after pool slippage.</p>
+          <div id="scenariosList" class="scenario-list"></div>
+        </section>
+      </div>
+
+      <!-- 4. FORECAST RANGE -->
+      <section class="card" aria-label="Price Forecast Range">
+        <div class="section-header">
+          <h3 class="section-title">Where your money could land</h3>
+          <span id="candlesPill" class="candles-pill">Based on 0 candles</span>
+        </div>
+        <p id="forecastNote" class="section-sub"></p>
+
+        <div id="horizonsList" class="horizons-list"></div>
+        <div id="forecastEmpty" class="forecast-empty hidden"></div>
+      </section>
+
+      <section id="chartCard" class="card hidden" aria-label="Price chart">
+        <div class="section-header"><h3 class="section-title">Price, recent history</h3></div>
+        <svg id="chartSvg" class="chart-svg" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Price line chart"></svg>
+        <div class="chart-meta"><span id="chartLow"></span><span id="chartChange"></span><span id="chartHigh"></span></div>
+      </section>
+
+      <section id="compareCard" class="card hidden" aria-label="Token comparison">
+        <div class="section-header"><h3 class="section-title">Comparison</h3></div>
+        <div class="cmp-wrap"><table class="cmp" id="cmpTable"></table></div>
+        <div class="actions-row" style="margin:12px 0 0"><button type="button" id="cmpClear">Clear comparison</button></div>
+      </section>
+
+      <!-- 5. SOURCE & DISCLAIMER -->
+      <footer class="footer-disclaimer">
+        <p class="disclaimer-text">
+          Disclaimer: ApeScan translates on-chain liquidity, holder concentration, and recent price swings into plain language. Crypto memecoins are extremely volatile and can go to zero in seconds. This is not financial advice—never risk money you cannot afford to lose.
+        </p>
+        <p class="disclaimer-text">Data by CoinGecko (token, pool and price data) and Jupiter (sell-route test).</p>
+      </footer>
+    </main>
+    </section>
+
+    <!-- HOW TO READ THE CHECK -->
+    <section class="ac-guide" id="how" aria-label="How to read the check">
+      <div class="ac-eyebrow"><span class="ac-num">02 /</span><span>HOW TO READ THE CHECK</span></div>
+      <ol class="ac-tips">
+        <li><span class="ac-step">01.</span><div><strong>Start with the verdict</strong><p>Look at the red flags before the upside.</p></div></li>
+        <li><span class="ac-step">02.</span><div><strong>Check what’s missing</strong><p>An unknown check doesn’t mean it passed.</p></div></li>
+        <li><span class="ac-step">03.</span><div><strong>Read values in dollars</strong><p>Scenarios are hypothetical, not promises.</p></div></li>
+      </ol>
+    </section>
+
+    <footer class="ac-footer">
+      <p>ApeScan · Multi-chain risk scanner</p>
+      <p>For information only. A scan can’t guarantee a token is safe.</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const SAMPLES = {}; // fake sample data removed on purpose
+
+      /* ========================================================================
+         DOM REFERENCES
+         ======================================================================== */
+      const form = document.getElementById("checkForm");
+      const addressInput = document.getElementById("tokenAddress");
+      const amountInput = document.getElementById("usdAmount");
+      const chainSelect = document.getElementById("chainSelect");
+      const chainBadge = document.getElementById("chainBadge");
+      const EVM_CHAINS = ["eth", "bsc", "base", "arbitrum", "polygon_pos", "avax", "optimism"];
+      function chainLabel(id) { const o = chainSelect.querySelector('option[value="' + id + '"]'); return o ? o.textContent : "Solana"; }
+      function syncChainBadge() { chainBadge.textContent = chainLabel(chainSelect.value).toUpperCase(); }
+      chainSelect.addEventListener("change", syncChainBadge);
+      const pasteBtn = document.getElementById("pasteBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const checkBtn = document.getElementById("checkBtn");
+      const checkBtnText = document.getElementById("checkBtnText");
+      const formError = document.getElementById("formError");
+      const presetBtns = document.querySelectorAll(".preset-btn");
+      const sampleChips = document.querySelectorAll(".sample-chip");
+
+
+      const resultsContainer = document.getElementById("resultsContainer");
+      const demoBanner = document.getElementById("demoBanner");
+      const demoBannerText = document.getElementById("demoBannerText");
+
+      const verdictCard = document.getElementById("verdictCard");
+      const verdictIcon = document.getElementById("verdictIcon");
+      const verdictTitle = document.getElementById("verdictTitle");
+      const verdictSummary = document.getElementById("verdictSummary");
+      const metaToken = document.getElementById("metaToken");
+      const metaPrice = document.getElementById("metaPrice");
+      const metaLiquidity = document.getElementById("metaLiquidity");
+      const metaAmount = document.getElementById("metaAmount");
+
+      const flagsList = document.getElementById("flagsList");
+
+      const pastSub = document.getElementById("pastSub");
+      const pastList = document.getElementById("pastList");
+      const scenariosSub = document.getElementById("scenariosSub");
+      const scenariosList = document.getElementById("scenariosList");
+
+      const candlesPill = document.getElementById("candlesPill");
+      const forecastNote = document.getElementById("forecastNote");
+      const horizonsList = document.getElementById("horizonsList");
+      const forecastEmpty = document.getElementById("forecastEmpty");
+
+
+      /* ========================================================================
+         FORMATTING HELPERS
+         ======================================================================== */
+      function formatUsd(val) {
+        if (val === null || val === undefined || isNaN(Number(val))) return "—";
+        const num = Number(val);
+        if (num === 0) return "$0.00";
+        if (Math.abs(num) >= 1000) {
+          return "$" + num.toLocaleString("en-US", { maximumFractionDigits: 0 });
+        }
+        if (Math.abs(num) >= 1) {
+          return "$" + num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        return "$" + num.toFixed(4);
+      }
+
+      function formatTokenPrice(price) {
+        if (price === null || price === undefined || isNaN(Number(price))) return "—";
+        const num = Number(price);
+        if (num >= 1) return "$" + num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+        if (num >= 0.0001) return "$" + num.toFixed(6);
+        return "$" + num.toExponential(2);
+      }
+
+      function formatCompactUsd(val) {
+        if (val === null || val === undefined || isNaN(Number(val))) return "—";
+        const num = Number(val);
+        if (num >= 1_000_000) return "$" + (num / 1_000_000).toFixed(2) + "M";
+        if (num >= 1_000) return "$" + (num / 1_000).toFixed(1) + "K";
+        return "$" + num.toFixed(0);
+      }
+
+      function formatTimestamp(iso) {
+        if (!iso) return "Just now";
+        try {
+          const d = new Date(iso);
+          if (isNaN(d.getTime())) return String(iso);
+          return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        } catch (e) {
+          return String(iso);
+        }
+      }
+
+      /* ========================================================================
+         UI INTERACTIONS: PASTE, CLEAR, PRESETS
+         ======================================================================== */
+      function syncClearButton() {
+        if (addressInput.value.trim().length > 0) {
+          clearBtn.classList.remove("hidden");
+        } else {
+          clearBtn.classList.add("hidden");
+        }
+      }
+
+      addressInput.addEventListener("input", function () {
+        syncClearButton();
+        sampleChips.forEach(function (chip) { chip.classList.remove("active"); });
+      });
+
+      clearBtn.addEventListener("click", function () {
+        addressInput.value = "";
+        syncClearButton();
+        sampleChips.forEach(function (chip) { chip.classList.remove("active"); });
+        addressInput.focus();
+      });
+
+      pasteBtn.addEventListener("click", async function () {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const text = await navigator.clipboard.readText();
+            if (text) {
+              addressInput.value = text.trim();
+              syncClearButton();
+              sampleChips.forEach(function (chip) { chip.classList.remove("active"); });
+              return;
+            }
+          }
+        } catch (err) {
+          // Clipboard permission denied; focus input so mobile user can tap system Paste
+        }
+        addressInput.focus();
+        showError("Tap inside the address box and choose Paste from your keyboard.");
+      });
+
+      function syncPresetButtons(val) {
+        const numeric = Number(val);
+        presetBtns.forEach(function (btn) {
+          btn.classList.toggle("active", Number(btn.dataset.amount) === numeric);
+        });
+      }
+
+      presetBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const val = btn.dataset.amount;
+          amountInput.value = val;
+          syncPresetButtons(val);
+          if (addressInput.value.trim()) {
+            runCheck();
+          }
+        });
+      });
+
+      amountInput.addEventListener("input", function () {
+        syncPresetButtons(amountInput.value);
+      });
+
+      sampleChips.forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          const key = chip.dataset.sample;
+          const sample = SAMPLES[key];
+          if (!sample) return;
+
+          sampleChips.forEach(function (c) { c.classList.remove("active"); });
+          chip.classList.add("active");
+
+          addressInput.value = sample.address;
+          syncClearButton();
+          const amount = getValidAmount();
+          hideError();
+          renderResponse(sample.build(amount), true, "Showing built-in sample (" + chip.textContent + "). Enter any live token to query /api/check.");
+        });
+      });
+
+      /* ========================================================================
+         VALIDATION & API CALL (GET /api/check?address=...&amount=...)
+         ======================================================================== */
+      function showError(msg) {
+        formError.textContent = msg;
+        formError.classList.remove("hidden");
+      }
+
+      function hideError() {
+        formError.classList.add("hidden");
+        formError.textContent = "";
+      }
+
+      function getValidAmount() {
+        const raw = parseFloat(amountInput.value);
+        if (isNaN(raw) || raw <= 0) {
+          amountInput.value = "100";
+          syncPresetButtons(100);
+          return 100;
+        }
+        return raw;
+      }
+
+      function setLoading(isLoading) {
+        checkBtn.disabled = isLoading;
+        if (isLoading) {
+          checkBtnText.innerHTML = '<span class="spinner" aria-hidden="true"></span> Checking token...';
+        } else {
+          checkBtnText.textContent = "Check risk";
+        }
+      }
+
+      async function runCheck() {
+        hideError();
+        const address = addressInput.value.trim();
+        const amount = getValidAmount();
+
+        const network = chainSelect.value;
+        const isEvm = EVM_CHAINS.indexOf(network) !== -1;
+
+        if (!address) {
+          showError("Paste a token address first.");
+          addressInput.focus();
+          return;
+        }
+
+        if (isEvm && !/^0x[a-fA-F0-9]{40}$/.test(address)) {
+          showError(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)
+            ? "That looks like a Solana address. Change the network to Solana."
+            : "That does not look like a valid token address for " + chainLabel(network) + ". It should start with 0x and have 40 more characters.");
+          addressInput.focus();
+          return;
+        }
+
+        if (!isEvm && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) {
+          showError(/^0x[a-fA-F0-9]{40}$/.test(address)
+            ? "That looks like an EVM address (starts with 0x). Pick the right network, like Ethereum, BNB Chain or Base."
+            : "That does not look like a Solana token address. It should be 32 to 44 letters and numbers.");
+          addressInput.focus();
+          return;
+        }
+
+        setLoading(true);
+
+        try {
+          const response = await fetch("/api/check?network=" + encodeURIComponent(network) + "&address=" + encodeURIComponent(address) + "&amount=" + encodeURIComponent(amount), {
+            method: "GET",
+            headers: { "Accept": "application/json" }
+          });
+          const data = await response.json().catch(function () { return {}; });
+          if (!response.ok || data.error) {
+            throw new Error(data.error || "The server returned status " + response.status + ".");
+          }
+          renderResponse(data, false, "");
+        } catch (err) {
+          resultsContainer.classList.add("hidden");
+          showError(err instanceof TypeError
+            ? "Could not reach the ApeScan server. Start it with npm start, then reload this page."
+            : err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        runCheck();
+      });
+
+      /* ========================================================================
+         RENDERING ENGINE (Renders every single field in the API contract)
+         ======================================================================== */
+      function getVerdictConfig(verdict) {
+        const v = (verdict || "").toLowerCase();
+        if (v.includes("high")) {
+          return {
+            cssClass: "verdict-high",
+            summary: "Major danger signs detected. High chance of losing most or all of your money.",
+            iconSvg: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+          };
+        }
+        if (v.includes("careful")) {
+          return {
+            cssClass: "verdict-warn",
+            summary: "Tradeable, but expect sharp price swings. Only put in what you can afford to lose.",
+            iconSvg: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+          };
+        }
+        if (v.includes("no major")) {
+          return {
+            cssClass: "verdict-safe",
+            summary: "No major red flags in the checks we ran. Memecoins are still very volatile.",
+            iconSvg: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
+          };
+        }
+        return {
+          cssClass: "verdict-unknown",
+          summary: "Some checks could not be run, so safety is unverified. Be cautious.",
+          iconSvg: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+        };
+      }
+
+      function renderResponse(data, isDemo, demoMessage) {
+        resultsContainer.classList.remove("hidden");
+
+        // Demo banner
+        if (isDemo && demoMessage) {
+          demoBannerText.textContent = demoMessage;
+          demoBanner.classList.remove("hidden");
+        } else {
+          demoBanner.classList.add("hidden");
+        }
+
+        // 1. VERDICT & TOKEN META
+        const cfg = getVerdictConfig(data.verdict);
+        verdictCard.className = "verdict-card " + cfg.cssClass;
+        verdictIcon.innerHTML = cfg.iconSvg;
+        verdictTitle.textContent = data.verdict || "Not enough data";
+        verdictSummary.textContent = cfg.summary;
+
+        const displayName = data.name ? data.name : "Unknown Token";
+        const displaySymbol = data.symbol ? " ($" + data.symbol + ")" : "";
+        metaToken.textContent = displayName + displaySymbol;
+        metaPrice.textContent = formatTokenPrice(data.price);
+        metaLiquidity.textContent = formatCompactUsd(data.liquidity);
+        metaAmount.textContent = formatUsd(data.amount);
+
+
+        // 1b. HONEYPOT + RUG-PULL RISK
+        const hpState = data.honeypot || "unknown";
+        const hpCopy = {
+          flagged: ["Honeypot flagged", "This token is flagged as a honeypot. You may be able to buy but not sell. Do not buy."],
+          clear: ["Not flagged", "No honeypot was detected by GeckoTerminal. This is a data check, not a live sell test, so it cannot guarantee you can sell."],
+          unknown: ["Unknown", "The data provider has no honeypot result for this token. Treat that as a warning, not as a pass."]
+        }[hpState] || ["Unknown", ""];
+        const hpBadge = document.getElementById("hpBadge");
+        hpBadge.className = "rp-badge hp-" + (hpState in { flagged: 1, clear: 1 } ? hpState : "unknown");
+        hpBadge.textContent = hpCopy[0];
+        document.getElementById("hpText").textContent = hpCopy[1];
+        const metaHp = document.getElementById("metaHoneypot");
+        metaHp.textContent = hpCopy[0];
+        metaHp.className = "meta-stat-value hp-" + (hpState in { flagged: 1, clear: 1 } ? hpState : "unknown");
+
+        const rug = data.rug || { score: 0, level: "Unknown", signals: [] };
+        const lvl = String(rug.level || "Unknown").toLowerCase();
+        document.getElementById("rugBadge").className = "rp-badge lvl-" + lvl;
+        document.getElementById("rugBadge").textContent = rug.level;
+        const metaRug = document.getElementById("metaRug");
+        metaRug.textContent = rug.level + (rug.level === "Unknown" ? "" : " (" + rug.score + "/100)");
+        metaRug.className = "meta-stat-value lvl-" + lvl;
+        document.getElementById("rugMeterBox").className = "lvl-" + lvl;
+        document.getElementById("rugFill").style.width = Math.max(rug.level === "Unknown" ? 0 : 4, Number(rug.score) || 0) + "%";
+        document.getElementById("rugMeter").setAttribute("aria-label", "Rug-pull risk score " + rug.score + " out of 100");
+        document.getElementById("rugScore").textContent = "Score " + rug.score + " / 100" +
+          (rug.partial ? ". Based on partial data, so the real risk may be higher." : "");
+        const rugList = document.getElementById("rugList");
+        rugList.innerHTML = "";
+        (rug.signals || []).forEach(function (sg) {
+          const li = document.createElement("li");
+          li.innerHTML = '<span class="rp-ico sig-' + (sg.status === "bad" ? "bad" : sg.status === "ok" ? "ok" : "unknown") + '" aria-hidden="true"></span><span><b></b> <span class="rp-t"></span></span>';
+          li.querySelector(".rp-ico").textContent = sg.status === "bad" ? "!" : sg.status === "ok" ? "\u2713" : "?";
+          li.querySelector("b").textContent = sg.name + ".";
+          li.querySelector(".rp-t").textContent = sg.text;
+          rugList.appendChild(li);
+        });
+
+        // 2. RED FLAGS & UNKNOWNS
+        flagsList.innerHTML = "";
+        const flags = Array.isArray(data.flags) ? data.flags : [];
+        if (flags.length === 0) {
+          const li = document.createElement("li");
+          li.className = "flag-item clean";
+          li.innerHTML = '<span class="flag-icon" aria-hidden="true">&#10003;</span><span>No critical contract or liquidity red flags were triggered.</span>';
+          flagsList.appendChild(li);
+        } else {
+          flags.forEach(function (flagText) {
+            const li = document.createElement("li");
+            li.className = "flag-item";
+            li.innerHTML = '<span class="flag-icon" aria-hidden="true">&#9888;</span><span></span>';
+            li.querySelector("span:last-child").textContent = flagText;
+            flagsList.appendChild(li);
+          });
+        }
+
+
+        // 3A. PAST VALUE ("If you had bought")
+        const buyAmountStr = formatUsd(data.amount);
+        pastSub.textContent = "What " + buyAmountStr + " put in earlier would be worth right now.";
+        pastList.innerHTML = "";
+        const pastItems = Array.isArray(data.past) ? data.past : [];
+        if (pastItems.length === 0) {
+          pastList.innerHTML = '<div class="forecast-empty">No past price history available for this token.</div>';
+        } else {
+          pastItems.forEach(function (item) {
+            const row = document.createElement("div");
+            row.className = "past-row";
+
+            const hasChange = typeof item.change === "number";
+            const changeStr = hasChange ? (item.change >= 0 ? "+" : "\u2212") + formatUsd(Math.abs(item.change)) : "No data";
+            const pillClass = !hasChange || item.change === 0 ? "change-flat" : (item.change > 0 ? "change-up" : "change-down");
+
+            const valStr = item.value !== null && item.value !== undefined ? formatUsd(item.value) : "No data";
+
+            row.innerHTML =
+              '<div class="past-row-top">' +
+                '<span class="past-period"></span>' +
+                '<div class="past-numbers">' +
+                  '<span class="past-val"></span>' +
+                  '<span class="change-pill ' + pillClass + '"></span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="past-reason"></div>';
+
+            row.querySelector(".past-period").textContent = item.label || "Period";
+            row.querySelector(".past-val").textContent = valStr;
+            row.querySelector(".change-pill").textContent = changeStr;
+            row.querySelector(".past-reason").textContent = item.reason || "";
+            pastList.appendChild(row);
+          });
+        }
+
+        // 3B. CASH-OUT SCENARIOS ("If you buy now")
+        scenariosSub.textContent = "If you put in " + buyAmountStr + " now, here is a rough estimate of what you could pocket. It is not a quote.";
+        scenariosList.innerHTML = "";
+        const scenarios = Array.isArray(data.scenarios) ? data.scenarios : [];
+        if (scenarios.length === 0) {
+          scenariosList.innerHTML = '<div class="forecast-empty">No cash-out simulation available.</div>';
+        } else {
+          scenarios.forEach(function (sc) {
+            const isLoss = String(sc.label).toLowerCase().includes("down");
+            const row = document.createElement("div");
+            row.className = "scenario-row";
+
+            row.innerHTML =
+              '<div class="scenario-header">' +
+                '<span class="scenario-label ' + (isLoss ? "loss" : "gain") + '"></span>' +
+                '<span class="slippage-tag">Rough estimate</span>' +
+              '</div>' +
+              '<div class="scenario-vals">' +
+                '<div class="scenario-col">' +
+                  '<div class="scenario-col-label">On Paper</div>' +
+                  '<div class="scenario-col-num paper-num"></div>' +
+                '</div>' +
+                '<div class="scenario-col highlight">' +
+                  '<div class="scenario-col-label">Est. Cash Out</div>' +
+                  '<div class="scenario-col-num est-num"></div>' +
+                '</div>' +
+              '</div>';
+
+            row.querySelector(".scenario-label").textContent = "If price goes " + (sc.label || "");
+            row.querySelector(".paper-num").textContent = formatUsd(sc.paper);
+            if (isLoss) {
+              // Downward scenarios show the loss, not a cash-out.
+              row.querySelector(".highlight").classList.add("loss-col");
+              row.querySelector(".highlight .scenario-col-label").textContent = "Est. Loss";
+              const lossEl = row.querySelector(".est-num");
+              lossEl.textContent = sc.loss === null || sc.loss === undefined ? "—" : "−" + formatUsd(Math.abs(sc.loss));
+              lossEl.style.color = "var(--risk-high-text)";
+            } else {
+              row.querySelector(".est-num").textContent = formatUsd(sc.estimate);
+            }
+            scenariosList.appendChild(row);
+          });
+        }
+
+        // 4. FORECAST RANGE BARS
+        const forecast = data.forecast || {};
+        const candlesUsed = forecast.candlesUsed !== undefined && forecast.candlesUsed !== null ? forecast.candlesUsed : 0;
+        candlesPill.textContent = "Based on " + candlesUsed + " candles";
+        forecastNote.textContent = forecast.note || "Simulated outcomes from bad case (10th percentile) to good case (90th percentile).";
+
+        horizonsList.innerHTML = "";
+        const horizons = Array.isArray(forecast.horizons) ? forecast.horizons : null;
+
+        if (!horizons || horizons.length === 0) {
+          forecastEmpty.classList.remove("hidden");
+          forecastEmpty.textContent = forecast.note || "Not enough trading candles yet to model a reliable future range.";
+        } else {
+          forecastEmpty.classList.add("hidden");
+          const startAmount = Number(data.amount) || 100;
+
+          horizons.forEach(function (h) {
+            const p10 = Number(h.p10) || 0;
+            const p50 = Number(h.p50) || 0;
+            const p90 = Math.max(Number(h.p90) || 0, p10 + 1);
+
+            // Compute relative positions along the [p10, p90] range track (clamped 4%..96% so markers stay inside)
+            const span = p90 - p10;
+            const rawTodayPct = ((startAmount - p10) / span) * 100;
+            const rawMedianPct = ((p50 - p10) / span) * 100;
+            const todayPct = Math.min(95, Math.max(5, rawTodayPct));
+            const medianPct = Math.min(95, Math.max(5, rawMedianPct));
+
+            const r10Text = h.rewardP10 !== undefined ? " (" + (h.rewardP10 >= 0 ? "+" : "\u2212") + formatUsd(Math.abs(h.rewardP10)) + ")" : "";
+            const r90Text = h.rewardP90 !== undefined ? " (" + (h.rewardP90 >= 0 ? "+" : "\u2212") + formatUsd(Math.abs(h.rewardP90)) + ")" : "";
+
+            const item = document.createElement("div");
+            item.className = "horizon-item";
+            item.innerHTML =
+              '<div class="horizon-top">' +
+                '<span class="horizon-name"></span>' +
+                '<div class="odds-badges">' +
+                  '<span class="odds-badge odds-good"></span>' +
+                  '<span class="odds-badge odds-bad"></span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="range-labels-top">' +
+                '<span>Bad case (10th): <strong class="p10-val"></strong></span>' +
+                '<span>Good case (90th): <strong class="p90-val"></strong></span>' +
+              '</div>' +
+              '<div class="range-track-container">' +
+                '<div class="range-track">' +
+                  '<div class="median-marker" style="left:' + medianPct + '%" title="Typical middle outcome (50th percentile)"></div>' +
+                  '<div class="today-marker" style="left:' + todayPct + '%" title="Your starting amount today"></div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="range-legend">' +
+                '<span class="legend-item"><span class="legend-tick"></span> Today: <strong class="today-val"></strong></span>' +
+                '<span class="legend-item"><span class="legend-dot"></span> Typical middle (50th): <strong class="p50-val"></strong></span>' +
+              '</div>';
+
+            item.querySelector(".horizon-name").textContent = h.label || "Horizon";
+            item.querySelector(".odds-good").textContent = ((h.chanceDouble ?? 0) * 100).toFixed(1) + "% chance to 2x";
+            item.querySelector(".odds-bad").textContent = ((h.chanceHalfOrLess ?? 0) * 100).toFixed(1) + "% chance to lose half+";
+            item.querySelector(".p10-val").textContent = formatUsd(p10) + r10Text;
+            item.querySelector(".p90-val").textContent = formatUsd(p90) + r90Text;
+            item.querySelector(".today-val").textContent = formatUsd(startAmount);
+            item.querySelector(".p50-val").textContent = formatUsd(p50);
+
+            horizonsList.appendChild(item);
+          });
+        }
+
+        afterRender(data);
+      }
+
+      /* ========================================================================
+         INITIAL BOOT: Immediately render the default sample so screen is rich & live
+         ======================================================================== */
+
+      /* ===== Extras: chart, recent checks, copy, compare ===== */
+      let lastData = null, compareBase = null;
+      const RECENT_KEY = "apescan.recent";
+      const byId = function (id) { return document.getElementById(id); };
+      const levelText = function (d) { const r = d.rug || {}; return r.level === "Unknown" ? "Unknown" : r.level + " (" + r.score + "/100)"; };
+      const hpText = function (d) { return { flagged: "Flagged", clear: "Not flagged", unknown: "Unknown" }[d.honeypot] || "Unknown"; };
+
+      function loadRecent() { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch (e) { return []; } }
+      function saveRecent(d) {
+        if (!d.address) return;
+        const list = loadRecent().filter(function (x) { return x.address !== d.address; });
+        list.unshift({ address: d.address, network: d.network || "solana", symbol: d.symbol || "?", verdict: d.verdict });
+        try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 6))); } catch (e) {}
+        renderRecent();
+      }
+      function renderRecent() {
+        const box = byId("recentBox"), list = loadRecent();
+        box.replaceChildren();
+        if (!list.length) { box.classList.add("hidden"); return; }
+        box.classList.remove("hidden");
+        const label = document.createElement("span"); label.className = "sample-label"; label.textContent = "Recent:"; box.append(label);
+        list.forEach(function (x) {
+          const b = document.createElement("button"); b.type = "button";
+          b.textContent = "$" + x.symbol; b.title = chainLabel(x.network || "solana") + ": " + x.address;
+          b.onclick = function () { chainSelect.value = x.network || "solana"; syncChainBadge(); addressInput.value = x.address; syncClearButton(); runCheck(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+          box.append(b);
+        });
+      }
+
+      function renderChart(pts) {
+        const card = byId("chartCard"), svg = byId("chartSvg");
+        svg.replaceChildren();
+        if (!Array.isArray(pts) || pts.length < 2) { card.classList.add("hidden"); return; }
+        card.classList.remove("hidden");
+        const ys = pts.map(function (p) { return p[1]; }), lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), span = hi - lo || 1;
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+        line.setAttribute("points", pts.map(function (p, i) { return (i / (pts.length - 1) * 300).toFixed(1) + "," + (95 - ((p[1] - lo) / span) * 90).toFixed(1); }).join(" "));
+        svg.append(line);
+        const change = (ys[ys.length - 1] / ys[0] - 1) * 100, days = Math.max(1, Math.round((pts[pts.length - 1][0] - pts[0][0]) / 86400));
+        card.className = "card " + (change >= 0 ? "hp-clear" : "hp-flagged");
+        byId("chartLow").textContent = "Low " + formatTokenPrice(lo);
+        byId("chartHigh").textContent = "High " + formatTokenPrice(hi);
+        byId("chartChange").textContent = (change >= 0 ? "+" : "\u2212") + Math.abs(change).toFixed(1) + "% over " + days + " day" + (days > 1 ? "s" : "");
+      }
+
+      function summaryText(d) {
+        return ["ApeScan: " + d.name + " on " + (d.networkLabel || "Solana") + " ($" + d.symbol + ")", "Verdict: " + d.verdict, "Honeypot: " + hpText(d),
+          "Rug-pull risk: " + levelText(d), "Liquidity: " + formatCompactUsd(d.liquidity), "Address: " + d.address,
+          "Warning signs: " + (d.flags.length ? d.flags.join(" ") : "none found"), "Not financial advice."].join("\n");
+      }
+      function say(msg) { byId("actionMsg").textContent = msg; }
+      byId("copyBtn").onclick = async function () {
+        if (!lastData) return;
+        const t = summaryText(lastData);
+        try { await navigator.clipboard.writeText(t); say("Copied."); }
+        catch (e) {
+          const ta = document.createElement("textarea"); ta.value = t; document.body.append(ta); ta.select();
+          try { document.execCommand("copy"); say("Copied."); } catch (e2) { say("Could not copy. Select the text manually."); }
+          ta.remove();
+        }
+      };
+      byId("compareBtn").onclick = function () {
+        if (!lastData) return;
+        compareBase = lastData; byId("compareCard").classList.add("hidden");
+        say("Saved " + lastData.symbol + ". Now paste another token and check it.");
+        addressInput.focus(); window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+      byId("cmpClear").onclick = function () { compareBase = null; byId("compareCard").classList.add("hidden"); say(""); };
+
+      function renderCompare(d) {
+        const card = byId("compareCard"), t = byId("cmpTable");
+        if (!compareBase || compareBase.address === d.address) { card.classList.add("hidden"); return; }
+        const a = compareBase, rows = [
+          ["", "$" + a.symbol, "$" + d.symbol], ["Verdict", a.verdict, d.verdict], ["Honeypot", hpText(a), hpText(d)],
+          ["Rug-pull risk", levelText(a), levelText(d)], ["Pool liquidity", formatCompactUsd(a.liquidity), formatCompactUsd(d.liquidity)],
+          ["Price", formatTokenPrice(a.price), formatTokenPrice(d.price)], ["Warning signs", String(a.flags.length), String(d.flags.length)]
+        ];
+        t.replaceChildren();
+        rows.forEach(function (r, n) {
+          const tr = t.insertRow();
+          r.forEach(function (c) { const cell = document.createElement(n === 0 || tr.cells.length === 0 ? "th" : "td"); cell.textContent = c; tr.append(cell); });
+        });
+        card.classList.remove("hidden");
+      }
+
+      function afterRender(d) {
+        lastData = d;
+        const sellMsg = { ok: "Sell test: a route to sell for SOL exists.", none: "Sell test: no route to sell was found. You may not be able to sell.", unknown: "Sell test: could not be run." }[d.sell] || "";
+        byId("hpSell").textContent = d.network && d.network !== "solana" ? "" : sellMsg;
+        renderChart(d.chart); saveRecent(d); renderCompare(d); say("");
+      }
+
+      function init() {
+        syncPresetButtons(100);
+        syncClearButton();
+        resultsContainer.classList.add("hidden");
+        renderRecent();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
