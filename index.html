@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ApeScan — Multi-Chain Token Risk Scanner</title>
+  <title>Ape Check — Quick Token Risk Check</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -1100,7 +1100,7 @@
     }
 
     /* ==========================================================================
-       FIGMA UI/UX DESIGN LAYER — "ApeScan · Desktop / Mobile"
+       FIGMA UI/UX DESIGN LAYER — "Ape Check · Desktop / Mobile"
        Tokens, layout and components from the Figma file (wi2FM49sgZzbO0RPfC2Gx7)
        ========================================================================== */
     :root {
@@ -1177,9 +1177,8 @@
     .ac-control::placeholder { color: #9a9f92; opacity: 1; }
     .ac-control::-webkit-outer-spin-button, .ac-control::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     .ac-input-address .ac-control { text-overflow: ellipsis; }
-    .ac-input-chain { padding: 4px 14px; }
-    .ac-select { -moz-appearance: auto; appearance: auto; padding: 10px 0; cursor: pointer; }
-    .ac-select option { background: #121510; color: #f4f5ec; }
+    .ac-chain { font: inherit; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-mint); background: var(--accent-mint-soft); border: 1px solid var(--accent-mint-border); border-radius: 999px; padding: 3px 10px; max-width: 60%; cursor: pointer; }
+    .ac-chain option { color: #111; }
     .ac-currency { font-family: var(--font-mono); font-weight: 500; font-size: 16px; line-height: 24px; color: #b6bbad; }
     .ac-ghost { flex-shrink: 0; padding: 13px 11px; background: transparent; border: 0; border-radius: 7px; cursor: pointer; font-family: var(--font-sans); font-weight: 600; font-size: 12px; line-height: 18px; color: #b6bbad; }
     .ac-ghost:hover { color: #f4f5ec; }
@@ -1236,7 +1235,7 @@
     /* Footer */
     .ac-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 80px 20px; border-top: 1px solid #292e25; font-size: 12px; line-height: 18px; color: #9ca392; }
 
-    /* Mobile (Figma "ApeScan · Mobile", 390px frame) */
+    /* Mobile (Figma "Ape Check · Mobile", 390px frame) */
     @media (max-width: 900px) {
       .ac-nav { padding: 14px 18px; }
       .ac-hero { flex-direction: column; align-items: stretch; gap: 24px; padding: 27px 18px 24px; }
@@ -1265,7 +1264,7 @@
   <div class="ac-page">
     <!-- NAVIGATION -->
     <header class="ac-nav">
-      <a class="ac-wordmark" href="#" aria-label="ApeScan home">
+      <a class="ac-wordmark" href="#" aria-label="Ape Check home">
         <svg width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <g clip-path="url(#ac_clip_mark)">
             <path d="M22 0H8C3.58172 0 0 3.58172 0 8V22C0 26.4183 3.58172 30 8 30H22C26.4183 30 30 26.4183 30 22V8C30 3.58172 26.4183 0 22 0Z" fill="#DCFA72"/>
@@ -1275,7 +1274,7 @@
           </g>
           <defs><clipPath id="ac_clip_mark"><rect width="30" height="30" fill="white"/></clipPath></defs>
         </svg>
-        <span class="ac-wordmark-text">ApeScan</span>
+        <span class="ac-wordmark-text">Ape Check</span>
       </a>
       <a class="ac-nav-link" href="#how">
         <span>How it works</span>
@@ -1289,7 +1288,7 @@
         <img class="ac-radar" src="assets/radar-sweep.svg" width="380" height="380" alt="" />
         <div class="ac-pill">
           <svg width="6" height="6" viewBox="0 0 6 6" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="3" cy="3" r="3" fill="#DCFA72"/></svg>
-          <span>MULTI-CHAIN TOKEN SCANNER</span>
+          <span>MULTI-CHAIN MEMECOIN SCANNER</span>
         </div>
         <h1 class="ac-headline"><span>Check<br />before</span><span class="ac-accent">you ape.</span></h1>
         <p class="ac-value">Spot red flags, weigh the downside, and see what the data can’t tell you.</p>
@@ -1299,25 +1298,9 @@
       <section class="ac-card" aria-label="Token Check Form">
         <div class="ac-card-head">
           <h2>Check a token</h2>
-          <span class="ac-badge" id="chainBadge">SOLANA</span>
+          <select id="chainSelect" class="ac-chain" aria-label="Blockchain"><option value="auto">Auto-detect</option></select>
         </div>
         <form id="checkForm" class="ac-form" novalidate>
-          <div class="ac-field">
-            <label for="chainSelect" class="ac-label">Network</label>
-            <div class="ac-input ac-input-chain">
-              <select id="chainSelect" name="network" class="ac-control ac-select" aria-label="Network">
-                <option value="solana" selected>Solana</option>
-                <option value="eth">Ethereum</option>
-                <option value="bsc">BNB Chain</option>
-                <option value="base">Base</option>
-                <option value="arbitrum">Arbitrum</option>
-                <option value="polygon_pos">Polygon</option>
-                <option value="avax">Avalanche</option>
-                <option value="optimism">Optimism</option>
-              </select>
-            </div>
-          </div>
-
           <div class="ac-field">
             <label for="tokenAddress" class="ac-label">Token address</label>
             <div class="ac-input ac-input-address">
@@ -1371,7 +1354,7 @@
         </div>
         <div class="ac-empty-text">
           <p class="ac-empty-title">No token checked yet</p>
-          <p class="ac-empty-sub">Choose a network, enter a token address and buy amount to see your scan report.</p>
+          <p class="ac-empty-sub">Enter a mint address and buy amount to see your scan report.</p>
         </div>
       </div>
 
@@ -1380,7 +1363,7 @@
     <main id="resultsContainer" class="results-wrapper" aria-live="polite">
       <!-- Demo Fallback Indicator (shown only if /api/check is unreachable or using sample) -->
       <div id="demoBanner" class="demo-banner hidden">
-        <span id="demoBannerText">Showing sample preview data. Connect your backend at <code>/api/check</code> for live on-chain data.</span>
+        <span id="demoBannerText">Showing sample preview data. Connect your backend at <code>/api/check</code> for live token data.</span>
       </div>
 
       <!-- 1. VERDICT FIRST (Largest, colour-coded + explicit text label) -->
@@ -1507,9 +1490,9 @@
       <!-- 5. SOURCE & DISCLAIMER -->
       <footer class="footer-disclaimer">
         <p class="disclaimer-text">
-          Disclaimer: ApeScan translates on-chain liquidity, holder concentration, and recent price swings into plain language. Crypto memecoins are extremely volatile and can go to zero in seconds. This is not financial advice—never risk money you cannot afford to lose.
+          Disclaimer: Ape Check translates on-chain liquidity, holder concentration, and recent price swings into plain language. Crypto memecoins are extremely volatile and can go to zero in seconds. This is not financial advice—never risk money you cannot afford to lose.
         </p>
-        <p class="disclaimer-text">Data by CoinGecko (token, pool and price data) and Jupiter (sell-route test).</p>
+        <p class="disclaimer-text">Data by CoinGecko (token, pool and price data). The sell-route test uses Jupiter and covers Solana only.</p>
       </footer>
     </main>
     </section>
@@ -1525,7 +1508,7 @@
     </section>
 
     <footer class="ac-footer">
-      <p>ApeScan · Multi-chain risk scanner</p>
+      <p>Ape Check · Multi-chain risk scanner</p>
       <p>For information only. A scan can’t guarantee a token is safe.</p>
     </footer>
   </div>
@@ -1542,12 +1525,6 @@
       const form = document.getElementById("checkForm");
       const addressInput = document.getElementById("tokenAddress");
       const amountInput = document.getElementById("usdAmount");
-      const chainSelect = document.getElementById("chainSelect");
-      const chainBadge = document.getElementById("chainBadge");
-      const EVM_CHAINS = ["eth", "bsc", "base", "arbitrum", "polygon_pos", "avax", "optimism"];
-      function chainLabel(id) { const o = chainSelect.querySelector('option[value="' + id + '"]'); return o ? o.textContent : "Solana"; }
-      function syncChainBadge() { chainBadge.textContent = chainLabel(chainSelect.value).toUpperCase(); }
-      chainSelect.addEventListener("change", syncChainBadge);
       const pasteBtn = document.getElementById("pasteBtn");
       const clearBtn = document.getElementById("clearBtn");
       const checkBtn = document.getElementById("checkBtn");
@@ -1555,6 +1532,7 @@
       const formError = document.getElementById("formError");
       const presetBtns = document.querySelectorAll(".preset-btn");
       const sampleChips = document.querySelectorAll(".sample-chip");
+      const chainSelect = document.getElementById("chainSelect");
 
 
       const resultsContainer = document.getElementById("resultsContainer");
@@ -1702,13 +1680,50 @@
           syncClearButton();
           const amount = getValidAmount();
           hideError();
-          renderResponse(sample.build(amount), true, "Showing built-in sample (" + chip.textContent + "). Enter any live token to query /api/check.");
+          renderResponse(sample.build(amount), true, "Showing built-in sample (" + chip.textContent + "). Enter any live token address to query /api/check.");
         });
       });
 
       /* ========================================================================
          VALIDATION & API CALL (GET /api/check?address=...&amount=...)
          ======================================================================== */
+      /* Chain detection. Solana addresses are base58; EVM addresses (0x...) are shared by many chains, so the menu decides. */
+      function guessNetwork(addr) {
+        if (/^0x[0-9a-fA-F]{40}$/.test(addr)) return null;
+        if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)) return "solana";
+        return null;
+      }
+      function currentNetwork(addr) {
+        const picked = chainSelect.value;
+        if (picked && picked !== "auto") return picked;
+        const guess = guessNetwork(addr);
+        if (guess) return guess;
+        return /^0x/i.test(addr) ? "auto" : null; // the server searches all chains for 0x addresses
+      }
+      function loadNetworks() {
+        const fallback = [{ id: "solana", name: "Solana" }, { id: "eth", name: "Ethereum" }];
+        const fill = function (list) {
+          const keep = chainSelect.value;
+          chainSelect.replaceChildren();
+          const auto = document.createElement("option"); auto.value = "auto"; auto.textContent = "Auto-detect"; chainSelect.append(auto);
+          list.slice().sort(function (a, b) {
+            if (a.id === "solana") return -1;
+            if (b.id === "solana") return 1;
+            return a.name.localeCompare(b.name);
+          }).forEach(function (n) {
+            const o = document.createElement("option"); o.value = n.id; o.textContent = n.name; chainSelect.append(o);
+          });
+          chainSelect.value = keep || "auto";
+        };
+        fetch("/api/check?networks=1", { headers: { "Accept": "application/json" } })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            fill(Array.isArray(d.networks) && d.networks.length ? d.networks : fallback);
+            if (d.source !== "live") { chainSelect.title = "Only a short chain list is loaded: " + (d.error || "unknown reason"); console.warn("Network list fallback:", d.error); }
+          })
+          .catch(function () { fill(fallback); });
+      }
+
       function showError(msg) {
         formError.textContent = msg;
         formError.classList.remove("hidden");
@@ -1743,27 +1758,15 @@
         const address = addressInput.value.trim();
         const amount = getValidAmount();
 
-        const network = chainSelect.value;
-        const isEvm = EVM_CHAINS.indexOf(network) !== -1;
-
         if (!address) {
           showError("Paste a token address first.");
           addressInput.focus();
           return;
         }
 
-        if (isEvm && !/^0x[a-fA-F0-9]{40}$/.test(address)) {
-          showError(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)
-            ? "That looks like a Solana address. Change the network to Solana."
-            : "That does not look like a valid token address for " + chainLabel(network) + ". It should start with 0x and have 40 more characters.");
-          addressInput.focus();
-          return;
-        }
-
-        if (!isEvm && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)) {
-          showError(/^0x[a-fA-F0-9]{40}$/.test(address)
-            ? "That looks like an EVM address (starts with 0x). Pick the right network, like Ethereum, BNB Chain or Base."
-            : "That does not look like a Solana token address. It should be 32 to 44 letters and numbers.");
+        const network = currentNetwork(address);
+        if (!network) {
+          showError("Choose the blockchain for this address in the menu above.");
           addressInput.focus();
           return;
         }
@@ -1783,7 +1786,7 @@
         } catch (err) {
           resultsContainer.classList.add("hidden");
           showError(err instanceof TypeError
-            ? "Could not reach the ApeScan server. Start it with npm start, then reload this page."
+            ? "Could not reach the Ape Check server. Start it with npm start, then reload this page."
             : err.message);
         } finally {
           setLoading(false);
@@ -2068,7 +2071,7 @@
 
       /* ===== Extras: chart, recent checks, copy, compare ===== */
       let lastData = null, compareBase = null;
-      const RECENT_KEY = "apescan.recent";
+      const RECENT_KEY = "apecheck.recent";
       const byId = function (id) { return document.getElementById(id); };
       const levelText = function (d) { const r = d.rug || {}; return r.level === "Unknown" ? "Unknown" : r.level + " (" + r.score + "/100)"; };
       const hpText = function (d) { return { flagged: "Flagged", clear: "Not flagged", unknown: "Unknown" }[d.honeypot] || "Unknown"; };
@@ -2077,7 +2080,7 @@
       function saveRecent(d) {
         if (!d.address) return;
         const list = loadRecent().filter(function (x) { return x.address !== d.address; });
-        list.unshift({ address: d.address, network: d.network || "solana", symbol: d.symbol || "?", verdict: d.verdict });
+        list.unshift({ address: d.address, symbol: d.symbol || "?", verdict: d.verdict, network: d.network });
         try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 6))); } catch (e) {}
         renderRecent();
       }
@@ -2089,8 +2092,8 @@
         const label = document.createElement("span"); label.className = "sample-label"; label.textContent = "Recent:"; box.append(label);
         list.forEach(function (x) {
           const b = document.createElement("button"); b.type = "button";
-          b.textContent = "$" + x.symbol; b.title = chainLabel(x.network || "solana") + ": " + x.address;
-          b.onclick = function () { chainSelect.value = x.network || "solana"; syncChainBadge(); addressInput.value = x.address; syncClearButton(); runCheck(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+          b.textContent = "$" + x.symbol; b.title = x.address;
+          b.onclick = function () { addressInput.value = x.address; chainSelect.value = x.network || "auto"; syncClearButton(); runCheck(); window.scrollTo({ top: 0, behavior: "smooth" }); };
           box.append(b);
         });
       }
@@ -2112,7 +2115,7 @@
       }
 
       function summaryText(d) {
-        return ["ApeScan: " + d.name + " on " + (d.networkLabel || "Solana") + " ($" + d.symbol + ")", "Verdict: " + d.verdict, "Honeypot: " + hpText(d),
+        return ["Ape Check: " + d.name + " ($" + d.symbol + ")", "Chain: " + (d.networkName || d.network), "Verdict: " + d.verdict, "Honeypot: " + hpText(d),
           "Rug-pull risk: " + levelText(d), "Liquidity: " + formatCompactUsd(d.liquidity), "Address: " + d.address,
           "Warning signs: " + (d.flags.length ? d.flags.join(" ") : "none found"), "Not financial advice."].join("\n");
       }
@@ -2153,12 +2156,22 @@
 
       function afterRender(d) {
         lastData = d;
-        const sellMsg = { ok: "Sell test: a route to sell for SOL exists.", none: "Sell test: no route to sell was found. You may not be able to sell.", unknown: "Sell test: could not be run." }[d.sell] || "";
-        byId("hpSell").textContent = d.network && d.network !== "solana" ? "" : sellMsg;
+        const notSolana = d.network && d.network !== "solana";
+        const sellMsg = notSolana
+          ? "Sell test: not run on this chain. The data check cannot confirm you can sell."
+          : ({ ok: "Sell test: a route to sell for SOL exists.", none: "Sell test: no route to sell was found. You may not be able to sell.", unknown: "Sell test: could not be run." }[d.sell] || "");
+        const autoOpt = chainSelect.querySelector('option[value="auto"]');
+        if (chainSelect.value === "auto") {
+          if (autoOpt) autoOpt.textContent = "Auto-detect: " + (d.networkName || d.network);
+        } else if (d.network && [...chainSelect.options].some(function (o) { return o.value === d.network; })) {
+          chainSelect.value = d.network;
+        }
+        byId("hpSell").textContent = sellMsg;
         renderChart(d.chart); saveRecent(d); renderCompare(d); say("");
       }
 
       function init() {
+        loadNetworks();
         syncPresetButtons(100);
         syncClearButton();
         resultsContainer.classList.add("hidden");
